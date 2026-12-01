@@ -983,7 +983,7 @@ class SystemElements:
 
             # check the values in the displacement vector for extreme values, indicating a
             # flawed calculation
-            assert np.any(self.system_displacement_vector < 1e6), (
+            assert np.all(np.abs(self.system_displacement_vector) < 1e6), (
                 "The displacements of the structure exceed 1e6. "
                 "Check your support conditions,"
                 "or your elements Young's modulus"
@@ -991,12 +991,20 @@ class SystemElements:
 
         return self.system_displacement_vector
 
-    def validate(self, min_eigen: float = 1e-9) -> bool:
+    def validate(self, min_eigen: float = 1e-9, rel_tol: float = 1e-12) -> bool:
         """Validate the stability of the stiffness matrix.
+
+        The structure is stable when the reduced stiffness matrix k minus diag(s) is
+        positive definite, where s_i = max(min_eigen, rel_tol * k_ii). Rounding errors
+        grow with the stiffness, so a mechanism with stiff members can have eigenvalues
+        well above min_eigen. Comparing each degree of freedom with its own stiffness
+        catches these, and gives the same result in any units.
 
         Args:
             min_eigen (float, optional): Minimum value of the eigenvalues of the stiffness matrix. This value
                 should be close to zero. Defaults to 1e-9.
+            rel_tol (float, optional): Minimum stiffness of each degree of freedom, relative to its
+                diagonal term in the stiffness matrix. Set to 0 to only use min_eigen. Defaults to 1e-12.
 
         Returns:
             bool: True if the structure is stable, False if not.
@@ -1015,13 +1023,13 @@ class SystemElements:
 
         assert ss.reduced_system_matrix is not None
         k = ss.reduced_system_matrix
+        shifted = k - np.diag(np.maximum(min_eigen, rel_tol * np.diag(k)))
         if not np.allclose(k, k.T):
-            return bool(np.all(np.linalg.eigvals(k) > min_eigen))
-        # A stiffness matrix is symmetric. All eigenvalues of a symmetric matrix exceed
-        # min_eigen exactly when k - min_eigen * I is positive definite, which a Cholesky
-        # factorisation finds much faster than the eigenvalues.
+            return bool(np.all(np.linalg.eigvals(shifted) > 0))
+        # A stiffness matrix is symmetric, so a Cholesky factorisation shows whether it is
+        # positive definite much faster than finding its eigenvalues.
         try:
-            np.linalg.cholesky(k - min_eigen * np.eye(len(k)))
+            np.linalg.cholesky(shifted)
         except np.linalg.LinAlgError:
             return False
         return True
