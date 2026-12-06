@@ -20,10 +20,12 @@ example.
     ss.add_element_grid(x, y, element_type=element_type)
 
     # add top girder
-    ss.add_element_grid(x[1:-1][::2], np.ones(x.shape) * y.max(), element_type=element_type)
+    x_top = x[1:-1][::2]
+    ss.add_element_grid(x_top, np.ones(len(x_top)) * y.max(), element_type=element_type)
 
     # add bottom girder
-    ss.add_element_grid(x[::2], np.ones(x.shape) * y.min(), element_type=element_type)
+    x_bot = x[::2]
+    ss.add_element_grid(x_bot, np.ones(len(x_bot)) * y.min(), element_type=element_type)
 
     # supports
     ss.add_support_hinged(1)
@@ -54,7 +56,7 @@ We can use this method to query the reaction forces of the supports.
 **output**
 ::
 
-    199.9999963370603 200.00000366293816
+    -199.99999620545032 -200.00000379454818
 
 Node displacements
 ##################
