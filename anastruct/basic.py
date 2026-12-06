@@ -1,4 +1,4 @@
-from typing import Any, Sequence, Tuple
+from typing import Any, Sequence, Tuple, TypeGuard
 
 import numpy as np
 
@@ -53,6 +53,22 @@ class FEMException(Exception):
         self.message = message
 
 
+def is_sequence(arg: Any) -> TypeGuard[Sequence[Any]]:
+    """Check whether an argument is a sequence of values (a list, tuple or numpy array)
+
+    Strings and 0-dimensional numpy arrays are not considered sequences.
+
+    Args:
+        arg (Any): Argument to check
+
+    Returns:
+        bool: True if the argument is a sequence of values
+    """
+    if isinstance(arg, np.ndarray):
+        return arg.ndim > 0
+    return isinstance(arg, Sequence) and not isinstance(arg, str)
+
+
 def arg_to_list(arg: Any, n: int) -> list:
     """Convert an argument to a list of length n
 
@@ -63,9 +79,11 @@ def arg_to_list(arg: Any, n: int) -> list:
     Returns:
         list: List of length n
     """
-    if isinstance(arg, Sequence) and not isinstance(arg, str) and len(arg) == n:
+    if isinstance(arg, np.ndarray) and arg.ndim > 0:
+        arg = arg.tolist()
+    if is_sequence(arg) and len(arg) == n:
         return list(arg)
-    if isinstance(arg, Sequence) and not isinstance(arg, str) and len(arg) == 1:
+    if is_sequence(arg) and len(arg) == 1:
         return [arg[0] for _ in range(n)]
     return [arg for _ in range(n)]
 

@@ -19,7 +19,7 @@ from typing import (
 
 import numpy as np
 
-from anastruct.basic import FEMException, arg_to_list
+from anastruct.basic import FEMException, arg_to_list, is_sequence
 from anastruct.fem import plotter, system_components
 from anastruct.fem.elements import Element
 from anastruct.fem.postprocess import SystemLevel as post_sl
@@ -1218,20 +1218,20 @@ class SystemElements:
         """
         q_arr: Sequence[Sequence[float]]
         q_perp_arr: Sequence[Sequence[float]]
-        if isinstance(q, Sequence):
+        if is_sequence(q):
             q_arr = [q]
         elif isinstance(q, (int, float)):
             q_arr = [[q, q]]
         if q_perp is None:
             q_perp_arr = [[0, 0]]
-        elif isinstance(q_perp, Sequence):
+        elif is_sequence(q_perp):
             q_perp_arr = [q_perp]
         elif isinstance(q_perp, (int, float)):
             q_perp_arr = [[q_perp, q_perp]]
 
         direction_flag = rotation is None
 
-        n_elems = len(element_id) if isinstance(element_id, Sequence) else 1
+        n_elems = len(element_id) if is_sequence(element_id) else 1
         element_id = arg_to_list(element_id, n_elems)
         direction = arg_to_list(direction, n_elems)
         rotation = arg_to_list(rotation, n_elems)
@@ -1312,7 +1312,7 @@ class SystemElements:
         """
         if isinstance(Fy, (int, float)) and Fy == 0.0 and Fz is not None:
             Fy = Fz  # for backwards compatibility with old y/z axes behaviour
-        n = len(node_id) if isinstance(node_id, Sequence) else 1
+        n = len(node_id) if is_sequence(node_id) else 1
         node_id = arg_to_list(node_id, n)
         Fx = arg_to_list(Fx, n)
         Fy = arg_to_list(Fy, n)
@@ -1352,7 +1352,7 @@ class SystemElements:
         """
         if isinstance(Tz, (int, float)) and Tz == 0.0 and Ty is not None:
             Tz = Ty  # for backwards compatibility with old y/z axes behaviour
-        n = len(node_id) if isinstance(node_id, Sequence) else 1
+        n = len(node_id) if is_sequence(node_id) else 1
         node_id = arg_to_list(node_id, n)
         Tz = arg_to_list(Tz, n)
 

@@ -595,6 +595,73 @@ def describe_end_to_end_tests():
             assert system.get_element_results(1)["Nmax"] == approx(np.sqrt(2))
             assert system.get_element_results(1)["Qmax"] == approx(2 * np.sqrt(2))
 
+    def context_numpy_array_load_arguments():
+        # Loads given numpy arrays of ids / values must match the same loads given lists
+
+        def _build():
+            system = SystemElements()
+            system.add_element_grid(np.arange(6.0), np.zeros(6))
+            return system
+
+        def it_applies_point_loads_from_an_array_of_node_ids():
+            system_list = _build()
+            system_list.point_load(node_id=[2, 4], Fy=-100)
+            system_arr = _build()
+            system_arr.point_load(node_id=np.array([2, 4]), Fy=-100)
+            assert system_arr.loads_point == system_list.loads_point
+            assert set(system_arr.loads_point) == {2, 4}
+
+        def it_applies_point_loads_from_arrays_of_values():
+            system_list = _build()
+            system_list.point_load(node_id=[2, 4], Fx=[10, 20], Fy=[-100, -200])
+            system_arr = _build()
+            system_arr.point_load(
+                node_id=np.array([2, 4]),
+                Fx=np.array([10.0, 20.0]),
+                Fy=np.array([-100.0, -200.0]),
+            )
+            assert system_arr.loads_point == system_list.loads_point
+
+        def it_applies_moment_loads_from_an_array_of_node_ids():
+            system_list = _build()
+            system_list.moment_load(node_id=[2, 4], Tz=5)
+            system_arr = _build()
+            system_arr.moment_load(node_id=np.array([2, 4]), Tz=5)
+            assert system_arr.loads_moment == system_list.loads_moment
+
+        def it_applies_q_loads_from_arrays():
+            system_list = _build()
+            system_list.q_load(q=[-1, -2], element_id=[1, 3])
+            system_arr = _build()
+            system_arr.q_load(q=np.array([-1.0, -2.0]), element_id=np.array([1, 3]))
+            assert system_arr.loads_q == system_list.loads_q
+
+    def context_post_processing_docs_example():
+        # Truss example from https://anastruct.readthedocs.io/en/latest/post_processing.html
+
+        def it_results_in_symmetric_reactions():
+            system = SystemElements()
+            element_type = "truss"
+            x = np.arange(1, 10) * np.pi
+            y = np.cos(x)
+            y -= y.min()
+            system.add_element_grid(x, y, element_type=element_type)
+            x_top = x[1:-1][::2]
+            system.add_element_grid(
+                x_top, np.ones(len(x_top)) * y.max(), element_type=element_type
+            )
+            x_bot = x[::2]
+            system.add_element_grid(
+                x_bot, np.ones(len(x_bot)) * y.min(), element_type=element_type
+            )
+            system.add_support_hinged(1)
+            system.add_support_roll(-1, 2)
+            system.point_load(node_id=np.arange(2, 9, 2), Fy=-100)
+            system.solve()
+
+            assert system.get_node_results_system(node_id=1)["Fy"] == approx(-200)
+            assert system.get_node_results_system(node_id=-1)["Fy"] == approx(-200)
+
     def context_parallel_trapezoidal_load():
         # Test additional of parallel trapezoidal loads
 
