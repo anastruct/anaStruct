@@ -63,15 +63,29 @@ def set_force_vector(
     return system.system_force_vector
 
 
+def n_dofs(system: "SystemElements") -> int:
+    """Number of degrees of freedom of the system matrices
+
+    The rows of node n are (n - 1) * 3 to (n - 1) * 3 + 2, so the matrices are sized by
+    the highest node id. That is not the number of nodes when remove_element() has left
+    gaps in the node ids.
+
+    Args:
+        system (SystemElements): System of which to count the degrees of freedom
+
+    Returns:
+        int: Number of degrees of freedom
+    """
+    return max(system.node_map, default=0) * 3
+
+
 def prep_matrix_forces(system: "SystemElements") -> None:
     """Prepare the system force vector for the matrix assembly
 
     Args:
         system (SystemElements): System to which the force vector is applied
     """
-    system.system_force_vector = system.system_force_vector = np.zeros(
-        len(system._vertices) * 3
-    )
+    system.system_force_vector = np.zeros(n_dofs(system))
     apply_perpendicular_q_load(system)
     apply_parallel_qn_load(system)
     apply_point_load(system)
@@ -225,7 +239,7 @@ def assemble_system_matrix(
     """
     system._remainder_indexes = []
     if not geometric_matrix:
-        shape = len(system.node_map) * 3
+        shape = n_dofs(system)
         system.shape_system_matrix = shape
         system.system_matrix = np.zeros((shape, shape))
 
@@ -294,7 +308,7 @@ def set_displacement_vector(
         np.ndarray: System displacement vector with the applied displacements on the nodes
     """
     if system.system_displacement_vector is None:
-        system.system_displacement_vector = np.ones(len(system._vertices) * 3) * np.nan
+        system.system_displacement_vector = np.ones(n_dofs(system)) * np.nan
 
     for i in nodes_list:
         index = (i[0] - 1) * 3 + i[1] - 1
@@ -342,6 +356,14 @@ def process_supports(system: "SystemElements") -> None:
     Args:
         system (SystemElements): System to be processed
     """
+    # Node ids that are no longer used (after remove_element) still have rows in the
+    # matrices. They have no stiffness, so they are restrained.
+    unused_ids = set(range(1, max(system.node_map, default=0) + 1)) - set(
+        system.node_map
+    )
+    for node_id in sorted(unused_ids):
+        set_displacement_vector(system, [(node_id, 1), (node_id, 2), (node_id, 3)])
+
     for node in system.supports_hinged:
         set_displacement_vector(system, [(node.id, 1), (node.id, 2)])
 
