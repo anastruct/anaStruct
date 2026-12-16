@@ -1360,6 +1360,29 @@ class SystemElements:
             id_ = _negative_index_to_id(node_idi, self.node_map.keys())
             self.loads_moment[id_] = Tz[i] * self.load_factor
 
+    def dead_load(
+        self,
+        element_id: Union[int, Sequence[int]],
+        g: Union[float, Sequence[float]],
+    ) -> None:
+        """Apply a dead load (self-weight) to elements.
+
+        This is the same load as the g argument of add_element(): it acts in the
+        direction of gravity and replaces any dead load already on the element. It is
+        multiplied by the load factor, so it can be used in a LoadCase.
+
+        Args:
+            element_id (Union[int, Sequence[int]]): The element ID(s) to which to apply the load
+            g (Union[float, Sequence[float]]): Weight per unit length, e.g. kN/m
+        """
+        n = len(element_id) if isinstance(element_id, Sequence) else 1
+        element_id = arg_to_list(element_id, n)
+        g = arg_to_list(g, n)
+
+        for i, element_idi in enumerate(element_id):
+            id_ = _negative_index_to_id(element_idi, self.element_map.keys())
+            system_components.assembly.dead_load(self, g[i] * self.load_factor, id_)
+
     @overload
     def show_structure(
         self,
