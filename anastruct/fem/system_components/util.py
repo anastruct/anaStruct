@@ -197,7 +197,9 @@ def det_node_ids(
         if k in system._vertices:
             node_id = system._vertices[k]
         else:
-            node_id = len(system._vertices) + 1
+            # The highest id + 1, not the count + 1: after remove_element() the ids
+            # have gaps, and the count would give the id of a node that still exists.
+            node_id = max(system._vertices.values(), default=0) + 1
             system._vertices[k] = node_id
         node_ids.append(node_id)
     return node_ids[0], node_ids[1]
