@@ -81,6 +81,13 @@ class SimpleUnitTest(unittest.TestCase):
         self.assertAlmostEqual(param["Iz"] / 174, 1, places=2)
         self.assertAlmostEqual(param["swdl"] / (65 / 12), 1, places=2)
 
+    def test_flat_bar_mass_EU(self):
+        # the mass of a flat bar is its area times the density of steel, 7850 kg/m3
+        for name in section_base.available_sections:
+            if name.startswith("PLAT "):
+                param = section_base.get_section_parameters(name)
+                self.assertAlmostEqual(param["mass"], param["Ax"] * 7850, delta=0.01)
+
     def test_sectionbase_steel_section_deflection(self):
         ss = system.SystemElements()
         ss.add_multiple_elements(
