@@ -499,6 +499,40 @@ def describe_integration_tests():
             assert len(beam.node_ids[0]) == 3
             assert len(beam.system.loads_point) > 0
 
+        def it_applies_load_beyond_a_previously_inserted_node():
+            # 100 at x=5, then 100 at x=8 on a 10 m simple beam; the second load
+            # lies in the second element of the span.
+            # Statics: R_left = 100 * (5 + 2) / 10 = 70, R_right = 200 - 70 = 130
+            beam = SimpleBeam(length=10)
+            beam.apply_point_load_to_spans(Fy=-100, absolute_location=5.0)
+            beam.apply_point_load_to_spans(Fy=-100, absolute_location=8.0)
+            beam.system.solve()
+
+            assert len(beam.node_ids[0]) == 4
+            left_reaction = beam.system.get_node_results_system(node_id=1)["Fy"]
+            right_reaction = beam.system.get_node_results_system(node_id=2)["Fy"]
+            assert abs(left_reaction) == approx(70, abs=1e-6)
+            assert abs(right_reaction) == approx(130, abs=1e-6)
+
+        def it_splits_the_element_that_contains_the_load():
+            # 100 at x=3, 5 and then 4: the load at x=4 belongs in the 3-5 element.
+            # Statics: R_left = 100 * (7 + 5 + 6) / 10 = 180, so the largest
+            # moment is at x=4: M = 180 * 4 - 100 * (4 - 3) = 620
+            beam = SimpleBeam(length=10)
+            for x in (3.0, 5.0, 4.0):
+                beam.apply_point_load_to_spans(Fy=-100, absolute_location=x)
+
+            elements = [beam.system.element_map[i] for i in beam.element_ids[0]]
+            assert [(el.vertex_1.x, el.vertex_2.x) for el in elements] == [
+                (0.0, 3.0),
+                (3.0, 4.0),
+                (4.0, 5.0),
+                (5.0, 10.0),
+            ]
+            beam.system.solve()
+            moments = beam.system.get_element_result_range("moment", "abs")
+            assert max(moments) == approx(620, abs=1e-6)
+
     def describe_cantilever_loads():
         def it_applies_tip_load_to_cantilever():
             beam = RightCantileverBeam(length=5)

@@ -364,6 +364,7 @@ class Beam(ABC):
                         self.element_ids[span].insert(i + 1, result["new_element_id2"])
                         node_id = result["new_node_id"]
                         break
+                    elem_start = elem_end
 
             # Apply point load at the identified or newly created node
             assert node_id is not None
